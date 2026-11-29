@@ -3,6 +3,8 @@ name = "linker-sim-viser"
 version = "0.1.0"
 description = "Browser-based, physics-free replay viewer for LinkerBot dual-arm + dexterous-hand data."
 readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE", "THIRD_PARTY_NOTICES.md"]
 requires-python = ">=3.11"
 dependencies = [
     "viser[urdf]>=1.0.20",
@@ -45,4 +47,3 @@ linker-sim-viser = "linker_sim_viser.cli:main"
 
 [tool.hatch.build.targets.wheel.force-include]
 "configs" = "linker_sim_viser/configs"
-"THIRD_PARTY_NOTICES.md" = "linker_sim_viser/THIRD_PARTY_NOTICES.md"
