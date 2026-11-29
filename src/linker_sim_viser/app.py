@@ -8,7 +8,7 @@ from pathlib import Path
 import numpy as np
 import viser
 
-from .config import load_robot_config, load_viewer_config
+from .config import config_dir, load_robot_config, load_viewer_config
 from .episode import load_episode
 from .timeline import PlaybackGUI
 from .trails import GrowingTrail, add_keypose_stamps, compute_ee_positions, events_for_decoder
@@ -29,7 +29,7 @@ def run(
         load_viewer_config(viewer_config_path)
         if viewer_config_path
         else load_viewer_config(
-            Path(__file__).resolve().parents[2] / "configs" / "viewer.yaml"
+            config_dir() / "viewer.yaml"
         )
     )
     resolved_port = port if port is not None else viewer_cfg.port

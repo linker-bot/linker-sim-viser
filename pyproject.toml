@@ -39,3 +39,10 @@ packages = ["src/linker_sim_viser"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+
+[project.scripts]
+linker-sim-viser = "linker_sim_viser.cli:main"
+
+[tool.hatch.build.targets.wheel.force-include]
+"configs" = "linker_sim_viser/configs"
+"THIRD_PARTY_NOTICES.md" = "linker_sim_viser/THIRD_PARTY_NOTICES.md"
