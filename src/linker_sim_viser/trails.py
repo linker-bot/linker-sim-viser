@@ -24,7 +24,15 @@ from __future__ import annotations
 
 import numpy as np
 import viser
-import yourdfpy
+from typing import TYPE_CHECKING
+
+import yaml
+from linker_robot_assets import asset_root
+
+from .config import DecoderSpec
+
+if TYPE_CHECKING:
+    import yourdfpy
 
 
 def compute_ee_positions(
@@ -127,6 +135,23 @@ class GrowingTrail:
         self._segments.points = pts
         self._segments.colors = cols
         self._head.position = tuple(head_xyz.tolist())
+
+
+def events_for_decoder(raw: np.ndarray, decoder: DecoderSpec) -> list[dict]:
+    """Find the four finger flexion channels in this hand's recorded SDK layout."""
+    path = asset_root() / "components" / "hands" / decoder.kind / "decoder.yaml"
+    definition = yaml.safe_load(path.read_text())
+    channels = definition.get("slots") or definition["channels"]
+    if decoder.slots == "active":
+        channels = [joint for joint in channels if joint != "reserved"]
+    fingers = [f"{{S}}h_{finger}_mcp_pitch" for finger in ("index", "middle", "ring", "pinky")]
+    if not all(name in channels for name in fingers):
+        print(f"[linker-sim-viser] keyposes unavailable for {decoder.kind}: missing MCP flexion channels")
+        return []
+    return keypose_events_from_hand(
+        raw, side=decoder.side, sdk_range=decoder.sdk_range,
+        curl_channels=tuple(channels.index(name) for name in fingers),
+    )
 
 
 def keypose_events_from_hand(

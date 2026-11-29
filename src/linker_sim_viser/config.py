@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from pathlib import Path
+from math import isfinite
 
 import yaml
 
@@ -17,6 +18,10 @@ class DecoderSpec:
     # (reserved slots included), "active" is one column per actuated joint.
     # The decoder owns the slot layout; see linker_robot_assets.decoders.
     slots: str = "active"
+
+    def __post_init__(self):
+        if len(self.sdk_range) != 2 or not all(isfinite(x) for x in self.sdk_range) or self.sdk_range[1] <= self.sdk_range[0]:
+            raise ValueError(f"{self.kind}: sdk_range needs two increasing finite values, got {self.sdk_range}")
 
 
 @dataclass

@@ -11,7 +11,7 @@ import viser
 from .config import load_robot_config, load_viewer_config
 from .episode import load_episode
 from .timeline import PlaybackGUI
-from .trails import GrowingTrail, add_keypose_stamps, compute_ee_positions, keypose_events_from_hand
+from .trails import GrowingTrail, add_keypose_stamps, compute_ee_positions, events_for_decoder
 from .viewer import SceneRobot
 
 
@@ -85,11 +85,15 @@ def run(
     # by label ("left_tcp"/"right_tcp") in ee_xyz_by_label — bridge here.
     if viewer_cfg.keyposes.enabled:
         label_by_side = {"left": "left_tcp", "right": "right_tcp"}
-        for side, sdk in episode.hand_sdk.items():
+        for stream in robot.streams:
+            decoder = stream.decoder
+            if decoder is None:
+                continue
+            side = decoder.side
             label = label_by_side.get(side)
             if label is None or label not in ee_xyz_by_label:
                 continue
-            events = keypose_events_from_hand(sdk, side=side)
+            events = events_for_decoder(episode.hand_sdk[side], decoder)
             print(f"[linker-sim-viser] keyposes {side}-hand: {len(events)} event(s)")
             if events:
                 add_keypose_stamps(
