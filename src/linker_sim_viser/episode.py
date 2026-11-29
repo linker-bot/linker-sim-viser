@@ -54,11 +54,35 @@ def _layout_note(robot: RobotConfig, key: str) -> str:
 def load_episode(episode_dir: Path | str, robot: RobotConfig) -> Episode:
     ep = Path(episode_dir)
     meta = json.loads((ep / "metadata.json").read_text())
-    npz = np.load(ep / "telemetry.npz")
+    timing = {}
+    for key in ("dt", "fps"):
+        if key in meta:
+            value = meta[key]
+            if isinstance(value, bool) or not isinstance(value, (int, float)) or not np.isfinite(value) or value <= 0:
+                raise ValueError(f"{ep}: {key} must be a finite positive number, got {value!r}")
+            timing[key] = value
+    dt = timing["dt"] if "dt" in timing else 1.0 / timing.get("fps", 30.0)
+    if not np.isfinite(dt):
+        raise ValueError(f"{ep}: derived frame interval is not finite")
 
-    fps = meta.get("fps")
-    dt = float(meta.get("dt") or (1.0 / fps if fps else 1.0 / 30.0))
-    n_frames = int(meta.get("frame_count") or next(iter(npz.values())).shape[0])
+    arrays = {}
+    n_frames = None
+    with np.load(ep / "telemetry.npz", allow_pickle=False) as archive:
+        for key in dict.fromkeys(stream.key for stream in robot.streams):
+            if key not in archive:
+                raise ValueError(f"{ep}: configured stream {key!r} is missing")
+            arr = archive[key]
+            if arr.ndim != 2 or not len(arr):
+                raise ValueError(f"{ep}: {key!r} needs a nonempty (frames, columns) array, got {arr.shape}")
+            if n_frames is not None and len(arr) != n_frames:
+                raise ValueError(f"{ep}: {key!r} has {len(arr)} frames, expected {n_frames}")
+            n_frames = len(arr)
+            arrays[key] = arr
+    if n_frames is None:
+        raise ValueError(f"{ep}: robot has no configured streams")
+    count = meta.get("frame_count", n_frames)
+    if type(count) is not int or count != n_frames:
+        raise ValueError(f"{ep}: metadata frame_count={count!r}, configured streams have {n_frames} frames")
 
     joint_positions: dict[str, np.ndarray] = {}
     hand_sdk: dict[str, np.ndarray] = {}
@@ -76,7 +100,7 @@ def load_episode(episode_dir: Path | str, robot: RobotConfig) -> Episode:
     for s in robot.streams:
         declared[s.key] = max(declared.get(s.key, 0), s.columns()[1])
     for key, need in declared.items():
-        have = np.asarray(npz[key]).shape[1]
+        have = arrays[key].shape[1]
         if have < need:
             raise ValueError(
                 f"robot config expects a {need}-column {key!r} array, but this "
@@ -95,7 +119,7 @@ def load_episode(episode_dir: Path | str, robot: RobotConfig) -> Episode:
             )
 
     for s in robot.streams:
-        arr = np.asarray(npz[s.key])
+        arr = arrays[s.key]
         lo, hi = s.columns()
         arr = arr[:, lo:hi]
         expect = len(s.joints) if s.decoder is None else hi - lo
