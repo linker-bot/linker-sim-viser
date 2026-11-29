@@ -39,3 +39,18 @@ def test_sustained_grasp_and_release_detected():
     assert 22 <= events[1]["frame"] <= 28
     for e in events:
         assert e["side"] == "left"
+
+
+def test_events_follow_decoder_range_and_raw_slot_layout():
+    from linker_sim_viser.config import DecoderSpec
+    from linker_sim_viser.trails import events_for_decoder
+
+    results = []
+    for maximum in (100, 255):
+        for kind, width, start in [("linkerhand_l6", 6, 2), ("linkerhand_l25", 20, 1)]:
+            raw = np.full((40, width), maximum, dtype=np.float32)
+            raw[10:25, start:start + 4] = maximum * 0.45
+            spec = DecoderSpec(kind, "left", (0, maximum), "raw")
+            events = events_for_decoder(raw, spec)
+            results.append([(e["kind"], e["frame"]) for e in events])
+    assert results == [[("grasp_close", 10), ("release", 25)]] * 4
