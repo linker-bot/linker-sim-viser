@@ -1,0 +1,67 @@
+name: Replay acceptance
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      release:
+        description: Publish the tested wheel and source distribution on GitHub
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.11"
+      - name: Fetch workstation meshes
+        run: git -C packages/linker-robot-assets lfs pull
+      - run: uv sync --locked --extra dev --extra umi
+      - run: uv run --no-sync pytest -q
+      - run: uv build
+      - name: Install the built wheel and exercise it outside the checkout
+        run: |
+          uv pip install --no-deps --reinstall dist/*.whl
+          export PATH="$PWD/.venv/bin:$PATH"
+          cd "$RUNNER_TEMP"
+          linker-sim-viser --version
+          linker-sim-viser doctor
+          linker-sim-viser convert-umi --help
+          linker-sim-viser replay --demo --port 8080 > replay.log 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true; cat replay.log' EXIT
+          uv run --no-project --with playwright playwright install --with-deps chromium
+          uv run --no-project --with playwright python "$GITHUB_WORKSPACE/tests/browser_replay.py"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: distribution
+          path: dist/*
+
+  release:
+    needs: replay
+    if: github.event_name == 'workflow_dispatch' && inputs.release && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: distribution
+          path: dist
+      - name: Publish the tested distribution
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(python -c 'import tomllib; print(tomllib.load(open("pyproject.toml","rb"))["project"]["version"])')
+          gh release create "v$version" dist/* --target "$GITHUB_SHA" --title "linker-sim-viser $version" --notes-file docs/release-notes.md
