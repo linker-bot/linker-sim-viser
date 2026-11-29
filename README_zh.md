@@ -2,6 +2,8 @@
 
 [English](README.md) · [简体中文](README_zh.md)
 
+[Linker Sim 项目总览](https://github.com/linker-bot/linker-sim/blob/main/README_zh.md) · 机械臂与灵巧手数据回放
+
 ![LinkerBot 与 Viser](docs/images/banner.png)
 
 在浏览器中回放已录制的灵心巧手机械臂和灵巧手数据。拖动时间轴即可查看任意一帧的工作站姿态，也可显示末端轨迹和手部开合标记。内置六份 A7 Lite 配置。

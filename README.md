@@ -2,6 +2,8 @@
 
 [English](README.md) · [简体中文](README_zh.md)
 
+Part of [Linker Sim](https://github.com/linker-bot/linker-sim) · Recorded arm and hand replay
+
 ![LinkerBot and Viser](docs/images/banner.png)
 
 Replay recorded LinkerBot arm and hand movements in a browser. Scrub through a single SDK episode, see the workstation pose at each frame, and optionally plot tool trails and hand opening or closing events. The viewer includes six A7 Lite configurations.
