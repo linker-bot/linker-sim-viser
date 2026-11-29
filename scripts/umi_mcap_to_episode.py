@@ -39,6 +39,7 @@ import yaml
 import yourdfpy
 from scipy.spatial.transform import Rotation, Slerp
 
+from linker_sim_viser.conversion_output import check_output, publish_episode
 from linker_robot_assets import asset_root
 from linker_robot_assets.decoders import decode_hand, CONVENTION
 
@@ -50,7 +51,6 @@ EE_LINK = {"left": "arm_left_L7_Link", "right": "arm_right_R7_Link"}
 # recorders published 0-100 percent on the same topic). `decode_hand` takes
 # 0-100, so rescale linearly first — the same mapping the viewer applies to
 # SDK-recorded npz via a robot config's `decoder.sdk_range`.
-SDK_RANGE = (0.0, 255.0)
 
 
 # ---------- SE(3) helpers (Hamilton wxyz <-> scipy xyzw) ----------
@@ -339,6 +339,9 @@ def _check_sdk_order(pct: np.ndarray, msg_names: list[str], side: str) -> np.nda
 def main() -> int:
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     p.add_argument("--episode", type=Path, required=True, help="episode dir containing *.mcap")
+    p.add_argument("--output", type=Path, help="new episode directory (default: sibling <input>-<side>-episode)")
+    p.add_argument("--force", action="store_true", help="preserve the previous episode as a sibling backup and replace it")
+    p.add_argument("--sdk-max", type=int, choices=(100, 255), default=255, help="recorded hand channel maximum")
     p.add_argument("--side", choices=["left", "right"], default="right")
     p.add_argument("--hz", type=float, default=30.0)
     p.add_argument("--warmup-iters", type=int, default=200, help="IK iters on frame 0")
@@ -359,6 +362,13 @@ def main() -> int:
     p.add_argument("--remap-pitch", type=float, default=0.0)
     p.add_argument("--remap-yaw", type=float, default=0.0)
     args = p.parse_args()
+
+    source = args.episode.resolve()
+    output = args.output or source.with_name(f"{source.name}-{args.side}-episode")
+    try:
+        check_output(output, source, args.force)
+    except (OSError, ValueError) as exc:
+        p.error(str(exc))
 
     mcap_paths = [Path(x) for x in sorted(glob.glob(str(args.episode / "*.mcap")))]
     if not mcap_paths:
@@ -429,14 +439,14 @@ def main() -> int:
     # ported: no legacy client bags here, and the correct behaviour under a
     # name-based reorder can't be verified without one — add it with real data.)
     sdk_raw = _check_sdk_order(pct_rs, names, args.side)
-    lo_r, hi_r = SDK_RANGE
+    lo_r, hi_r = 0, args.sdk_max
     sdk_percent = (sdk_raw - lo_r) * (100.0 / (hi_r - lo_r))
     # A bag that never exceeds 100 is probably an older 0-100 recording, which
     # this rescale would squash into the bottom 39% (a near-closed hand). Cheap
     # to detect, silent and wrong otherwise.
-    if sdk_raw.max() <= 100.0:
+    if args.sdk_max == 255 and sdk_raw.max() <= 100.0:
         print(f"[umi] WARNING: hand channels peak at {sdk_raw.max():.0f}, never above 100 — "
-              f"this bag may be on the older 0-100 percent scale, not SDK_RANGE={SDK_RANGE}. "
+              f"this bag may be on the older 0-100 percent scale, use --sdk-max 100 for such a recording. "
               f"Decoded hand angles will be too closed if so.", flush=True)
     hand_rad = decode_hand(HAND_COMPONENT, args.side, sdk_percent).astype(np.float32)
     print(f"[umi] hand decoded ({CONVENTION}): shape={hand_rad.shape} "
@@ -451,9 +461,7 @@ def main() -> int:
     qpos[:, arm_cols[0]:arm_cols[1]] = arm_q.astype(np.float32)
     qpos[:, hand_cols[0]:hand_cols[1]] = hand_rad
 
-    out_npz = args.episode / "telemetry.npz"
-    np.savez(
-        out_npz,
+    telemetry = dict(
         qpos=qpos,
         **{f"arm_{args.side}": arm_pose.astype(np.float32)},
         **{f"arm_{args.side}_qpos": arm_q.astype(np.float32)},
@@ -463,11 +471,11 @@ def main() -> int:
     )
     meta = {"fps": args.hz, "dt": dt_ns / 1e9, "frame_count": n_frames,
             "source": "umi_mcap", "side": args.side}
-    (args.episode / "metadata.json").write_text(json.dumps(meta, indent=2))
-    print(f"[umi] wrote {out_npz} and metadata.json "
+    publish_episode(output, source, args.force, telemetry, meta)
+    print(f"[umi] wrote {output}/telemetry.npz and metadata.json "
           f"({n_frames} frames). Replay with:\n"
           f"      .venv/bin/python scripts/replay.py --robot a7_lite_l6_umi_{args.side} "
-          f"--episode {args.episode}", flush=True)
+          f"--episode {output}", flush=True)
     return 0
 
 
