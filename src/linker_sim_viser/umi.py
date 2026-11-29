@@ -1,37 +1,19 @@
-"""Convert a UMI-Dex mcap episode into a viewer-native episode (telemetry.npz + metadata.json).
+"""Convert one UMI-Dex recording to a replay episode.
 
-Mirrors the linker-sim UMI pipeline
-(``scripts/umi_bag_to_ee_poses.py`` + ``add_hand_to_npz.py`` + ``controllers/ik.py``)
-but runs **entirely offline** with ``yourdfpy`` — no MuJoCo, no ROS, no rosbags:
+Read wrist poses and L6 hand channels from MCAP, resample onto a common
+timeline, and retarget the selected arm with offline IK. The selected hand
+is decoded to radians. Output uses the 26-column dual-arm workstation
+layout, with the other arm and hand left at their defaults.
 
-    /vut/pose (wrist 6-DoF) + /hand/joint_states (SDK 0-255)
-        --[mcap-ros2-support]-->  read
-        --> resample @hz  (position lerp + orientation Slerp / hand nearest)
-        --> rebase frame-0 -> identity, anchor to arm_right:tool0 FK at default joints
-        --> DLS IK  dq = Jᵀ(JJᵀ+λ²I)⁻¹dx  retargets the 7-DoF right arm
-        --> decode_hand  SDK 0-255 -> 0-100 -> radians (linear-fit-v0)
-        --> qpos (T,26) [L-arm7, R-arm7, L-hand6, R-hand6]
-
-The IK runs here (offline, warm-started, unlimited iterations) so the viewer stays a pure
-joint replayer: it reads the emitted telemetry.npz through the existing loader + the
-``a7_lite_l6_umi_right`` robot config, with no runtime changes.
-
-The output npz also carries linker-sim-compatible ``arm_right`` (T,7 EE pose, wxyz),
-``hand_right`` (T,6 radians), ``arm_right_qpos`` (T,7 IK joints), ``decoder_convention`` and
-``channel_map`` keys for cross-checking / feeding linker-sim's own replay_ik.
-
-Usage:
-    .venv/bin/python scripts/umi_mcap_to_episode.py --episode data/episode_000004 --side right
-
-Tuning knobs (default to identity, mirroring linker-sim) if the arm lands in an awkward pose:
-    --dx/--dy/--dz, --anchor-roll/-pitch/-yaw, --remap-roll/-pitch/-yaw, --dyaw, --recenter
+Example:
+    linker-sim-viser convert-umi --episode bags/left --side left --output converted/left
+    linker-sim-viser replay --robot a7_lite_l6_umi_left --episode converted/left
 """
 
 from __future__ import annotations
 
 import argparse
 import glob
-import json
 from pathlib import Path
 
 import numpy as np
