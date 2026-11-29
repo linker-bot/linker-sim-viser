@@ -15,7 +15,7 @@ keyposes:
 
 ### Playback performance
 
-Replay is cheap on the server (~4 ms/frame, ~235 fps of headroom) and on the network (~0.2 MB/s at 30 fps). Cost lives almost entirely in the **client GPU**: the workstation URDFs are 1.4–1.9 M triangles, so a discrete GPU plays them smoothly while an integrated one struggles.
+The measurement reported in [PR #16](https://github.com/linker-bot/linker-sim-viser/pull/16) used about 4 ms of server time per frame and 0.2 MB/s at 30 fps. The tested scenes had 1.4–1.9 million triangles. Client GPU, display resolution and shadows affect the resulting frame rate.
 
 Two knobs matter if playback is laggy:
 
