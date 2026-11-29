@@ -10,6 +10,7 @@ import viser
 
 from .config import config_dir, load_robot_config, load_viewer_config
 from .episode import load_episode
+from .doctor import check_model
 from .timeline import PlaybackGUI
 from .trails import GrowingTrail, add_keypose_stamps, compute_ee_positions, events_for_decoder
 from .viewer import SceneRobot
@@ -23,6 +24,7 @@ def run(
 ) -> None:
     """Bring up the viewer for a single episode."""
     robot = load_robot_config(robot_config_path)
+    check_model(robot, meshes=False)
     episode = load_episode(episode_path, robot)
 
     viewer_cfg = (

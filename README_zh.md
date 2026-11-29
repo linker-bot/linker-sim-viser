@@ -19,39 +19,21 @@
 - **彗星轨迹**：每个配置的末端执行器一条，随回放推进而生长，从明亮的头端渐变到暗淡的尾端，由一个彩色小球标记当前位置。
 - **关键姿态标记**：从 SDK 手部流中检测抓取/释放事件，使用 5 点中值滤波去除 1–2 帧的传感器丢帧再触发。
 
-## 安装
+## 安装并回放示例
 
-**前置条件 —— `linker-robot-assets` 子模块。** 本仓库将权威的机器人资产 + 手部解码器以 git 子模块的形式引入，位于 [`packages/linker-robot-assets`](packages/linker-robot-assets)（即 [`linker-sim-assets`](https://github.com/linker-bot/linker-sim-assets) 仓库，固定到某个发布 commit），并作为可编辑路径依赖安装；机器人配置通过它解析 URDF（`pkg://` 路径）。
-
-**需要 Git LFS。** 子模块中的网格由 LFS 管理。每台机器安装一次 `git-lfs`（`apt install git-lfs && git lfs install`），然后带子模块克隆并拉取网格：
+准备 Git LFS 和 uv，执行：
 
 ```bash
-git clone --recurse-submodules <repo-url>
-# 已经在没有子模块 / LFS 的情况下克隆了？
-git submodule update --init
+git lfs install
+git clone --recurse-submodules https://github.com/linker-bot/linker-sim-viser.git
+cd linker-sim-viser
 git -C packages/linker-robot-assets lfs pull
-
-uv venv
-uv sync --extra dev
+uv sync --locked
+uv run linker-sim-viser doctor
+uv run linker-sim-viser replay --demo
 ```
 
-## 前置条件
-
-- **录制数据**：放到 `data/episode_XXXXXX/`。`data/` 目录已被 `.gitignore` 忽略（episode 是大二进制包）；请自行获取一份录制的 episode 包并放到 `data/` 下。
-
-机器人的 URDF 与网格从已安装的 `linker-robot-assets` 包加载（见 [安装](#安装)）：`configs/robots/*.yaml` 中的 `urdf_path` 使用 `pkg://` 路径，相对该包的 `asset_root()` 解析。若想指向别处的 URDF，编辑 `urdf_path` 即可。
-
-## 运行
-
-```bash
-.venv/bin/python scripts/replay.py --robot a7_lite_l6_dc --episode data/episode_000000
-```
-
-浏览器打开 `http://localhost:8080`。`--robot NAME` 会解析为 `configs/robots/NAME.yaml`；`--episode PATH` 是一个包含 `telemetry.npz` + `metadata.json` 的目录。
-
-可选参数：
-- `--port INT` —— 覆盖查看器端口（默认从 `configs/viewer.yaml` 读取）。
-- `--viewer-config PATH` —— 使用另一份查看器配置。
+打开终端打印的地址，点击 **Play**。帧号从 0 到 120，左手在中段闭合，最后重新张开。回放自己的 SDK 录制时，用 `--robot NAME --episode PATH` 指定配置和数据；端口和查看器配置可用 `--port` 和 `--viewer-config` 修改。
 
 ## 查看器配置
 
