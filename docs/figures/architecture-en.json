@@ -1,0 +1,196 @@
+{
+  "schema_version": 1,
+  "mode": "architecture",
+  "template_type": "architecture",
+  "style": 6,
+  "width": 1100,
+  "height": 650,
+  "title": "linker-sim-viser  /  Workstation architecture",
+  "subtitle": "Recorded joint states drive the model. UMI bags enter the same path after offline conversion.",
+  "text_policy": "strict",
+  "nodes": [
+    {
+      "id": "episode",
+      "x": 54,
+      "y": 166,
+      "width": 236,
+      "height": 76,
+      "label": "SDK episode",
+      "sublabel": "Telemetry + metadata",
+      "kind": "rect",
+      "flat": true,
+      "fill": "#faf5eb",
+      "stroke": "#bb9981",
+      "title_size": 20
+    },
+    {
+      "id": "umi",
+      "x": 54,
+      "y": 308,
+      "width": 236,
+      "height": 76,
+      "label": "UMI-Dex MCAP",
+      "sublabel": "Offline conversion to episode",
+      "kind": "rect",
+      "flat": true,
+      "fill": "#faf5eb",
+      "stroke": "#bb9981",
+      "title_size": 20
+    },
+    {
+      "id": "model",
+      "x": 54,
+      "y": 450,
+      "width": 236,
+      "height": 76,
+      "label": "Workstation assets",
+      "sublabel": "URDF, meshes, hand layout",
+      "kind": "rect",
+      "flat": true,
+      "fill": "#faf5eb",
+      "stroke": "#bb9981",
+      "title_size": 20
+    },
+    {
+      "id": "replay",
+      "x": 416,
+      "y": 296,
+      "width": 266,
+      "height": 100,
+      "label": "Replay engine",
+      "sublabel": "Stream mapping, decode, FK",
+      "kind": "double_rect",
+      "flat": false,
+      "fill": "#f4ddcf",
+      "stroke": "#b75b3e",
+      "title_size": 20
+    },
+    {
+      "id": "scene",
+      "x": 808,
+      "y": 166,
+      "width": 238,
+      "height": 76,
+      "label": "Robot view",
+      "sublabel": "Articulated model in browser",
+      "kind": "rect",
+      "flat": true,
+      "fill": "#faf5eb",
+      "stroke": "#bb9981",
+      "title_size": 20
+    },
+    {
+      "id": "timeline",
+      "x": 808,
+      "y": 308,
+      "width": 238,
+      "height": 76,
+      "label": "Timeline",
+      "sublabel": "Play, speed and scrub",
+      "kind": "rect",
+      "flat": true,
+      "fill": "#faf5eb",
+      "stroke": "#bb9981",
+      "title_size": 20
+    },
+    {
+      "id": "annotations",
+      "x": 808,
+      "y": 450,
+      "width": 238,
+      "height": 76,
+      "label": "Optional overlays",
+      "sublabel": "Tool trails and hand events",
+      "kind": "rect",
+      "flat": true,
+      "fill": "#faf5eb",
+      "stroke": "#bb9981",
+      "title_size": 20
+    }
+  ],
+  "arrows": [
+    {
+      "id": "edge0",
+      "source": "episode",
+      "target": "replay",
+      "source_port": "right",
+      "target_port": "left",
+      "flow": "control"
+    },
+    {
+      "id": "edge1",
+      "source": "umi",
+      "target": "replay",
+      "source_port": "right",
+      "target_port": "left",
+      "flow": "control"
+    },
+    {
+      "id": "edge2",
+      "source": "model",
+      "target": "replay",
+      "source_port": "right",
+      "target_port": "left",
+      "flow": "control"
+    },
+    {
+      "id": "edge3",
+      "source": "replay",
+      "target": "scene",
+      "source_port": "right",
+      "target_port": "left",
+      "flow": "read"
+    },
+    {
+      "id": "edge4",
+      "source": "replay",
+      "target": "timeline",
+      "source_port": "right",
+      "target_port": "left",
+      "flow": "read"
+    },
+    {
+      "id": "edge5",
+      "source": "replay",
+      "target": "annotations",
+      "source_port": "right",
+      "target_port": "left",
+      "flow": "read"
+    }
+  ],
+  "containers": [
+    {
+      "id": "lane0",
+      "x": 32,
+      "y": 114,
+      "width": 280,
+      "height": 438,
+      "label": "Recordings and models",
+      "fill": "none",
+      "stroke": "#d8cbbf"
+    },
+    {
+      "id": "lane1",
+      "x": 392,
+      "y": 114,
+      "width": 314,
+      "height": 438,
+      "label": "Playback",
+      "fill": "none",
+      "stroke": "#d8cbbf"
+    },
+    {
+      "id": "lane2",
+      "x": 786,
+      "y": 114,
+      "width": 282,
+      "height": 438,
+      "label": "Browser",
+      "fill": "none",
+      "stroke": "#d8cbbf"
+    }
+  ],
+  "footer": "A7 Lite   ·   L6 / O6 / L20 Lite / L25      |      Tool trails use the workstation frame",
+  "footer_x": 48,
+  "footer_y": 610
+}
