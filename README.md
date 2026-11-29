@@ -21,39 +21,21 @@ Part of the `linker-sim` family. Sibling repos: `linker-sim-mujoco` (physics-awa
 - **Comet trails** per configured EE frame: grows as playback advances, fades from bright head to dim tail, tracked by a coloured sphere.
 - **Keypose stamps** at grasp/release events, detected from the SDK hand stream with a median-5 filter that rejects the 1–2 frame sensor dropouts.
 
-## Install
+## Install and replay the demo
 
-**Prerequisite — the `linker-robot-assets` submodule.** This repo vendors the authoritative robot assets + hand decoders as a git submodule at [`packages/linker-robot-assets`](packages/linker-robot-assets) (the [`linker-sim-assets`](https://github.com/linker-bot/linker-sim-assets) repo, pinned to a release commit), installed as an editable path dependency; robot configs resolve URDFs through it (`pkg://` paths).
-
-**Git LFS is required.** The submodule's meshes are LFS-tracked. Install `git-lfs` once per machine (`apt install git-lfs && git lfs install`), then clone with submodules and pull the meshes:
+Install Git LFS and uv, then run:
 
 ```bash
-git clone --recurse-submodules <repo-url>
-# already cloned without submodules / LFS?
-git submodule update --init
+git lfs install
+git clone --recurse-submodules https://github.com/linker-bot/linker-sim-viser.git
+cd linker-sim-viser
 git -C packages/linker-robot-assets lfs pull
-
-uv venv
-uv sync --extra dev
+uv sync --locked
+uv run linker-sim-viser doctor
+uv run linker-sim-viser replay --demo
 ```
 
-## Requirements
-
-- **Recorded episodes** dropped in `data/episode_XXXXXX/`. `data/` is `.gitignore`'d (episodes are large binary bundles); obtain a recorded episode bundle and drop it in `data/`.
-
-Robot URDFs and meshes load from the installed `linker-robot-assets` package (see [Install](#install)): `urdf_path` in `configs/robots/*.yaml` uses `pkg://` paths that resolve against the package's `asset_root()`. To point at a URDF that lives elsewhere, edit `urdf_path`.
-
-## Run
-
-```bash
-.venv/bin/python scripts/replay.py --robot a7_lite_l6_dc --episode data/episode_000000
-```
-
-Open `http://localhost:8080`. `--robot NAME` resolves to `configs/robots/NAME.yaml`; `--episode PATH` is a directory containing `telemetry.npz` + `metadata.json`.
-
-Flags:
-- `--port INT` — override the viewer port (default from `configs/viewer.yaml`).
-- `--viewer-config PATH` — use a different viewer config.
+Open the printed address and click **Play**. The demo runs from frame 0 to 120. The left hand closes halfway and opens again. To play your own SDK episode, pass `--robot NAME --episode PATH` instead of `--demo`. Override the port or viewer settings with `--port` and `--viewer-config`.
 
 ## Viewer config
 
