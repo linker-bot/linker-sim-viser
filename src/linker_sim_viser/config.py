@@ -108,6 +108,13 @@ class ViewerConfig:
     keyposes: KeyposesConfig = field(default_factory=KeyposesConfig)
 
 
+def config_dir() -> Path:
+    """Use the YAML bundled in a wheel or the editable checkout's configs."""
+    package = Path(__file__).resolve().parent
+    bundled = package / "configs"
+    return bundled if bundled.is_dir() else package.parents[1] / "configs"
+
+
 def load_robot_config(path: Path | str) -> RobotConfig:
     """Load a per-robot YAML. URDF path is resolved relative to the yaml file."""
     path = Path(path)
@@ -158,8 +165,7 @@ def load_robot_config(path: Path | str) -> RobotConfig:
         raise FileNotFoundError(
             f"urdf_path in {path} resolves to {urdf_path}, which does not exist. "
             "A `pkg://` path needs linker-robot-assets installed; a relative path "
-            "points at the sibling `linker-sim/` checkout — clone it alongside "
-            "this repo or edit `urdf_path` in the robot config."
+            "is resolved from the directory containing this YAML."
         )
     return RobotConfig(urdf_path=urdf_path, streams=streams, ee_frames=ee_frames)
 
